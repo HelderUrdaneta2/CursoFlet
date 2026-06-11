@@ -21,8 +21,8 @@ def main(page: ft.Page):
 
     # --- Controladores de Eventos ---
     def verificar_login(e):
-        usuario = usuario_input.value.strip()  # Evitar espacios en blanco
-        contrasena = contrasena_input.value
+        usuario = usuario_input.value.strip() if usuario_input.value else ""
+        contrasena = contrasena_input.value if contrasena_input.value else ""
         
         if usuario == "admin" and contrasena == "admin123":
             page.vertical_alignment = ft.MainAxisAlignment.START
@@ -30,8 +30,7 @@ def main(page: ft.Page):
             mostrar_pantalla_curso()
         else:
             snackbar = ft.SnackBar(
-                ft.Text("❌ Usuario o contraseña incorrectos"),
-                show_close_icon=True
+                content=ft.Text("❌ Usuario o contraseña incorrectos")
             )
             page.overlay.append(snackbar)
             snackbar.open = True
@@ -39,8 +38,7 @@ def main(page: ft.Page):
 
     def lanzar_ejercicio(titulo_seccion):
         snackbar = ft.SnackBar(
-            ft.Text(f"💻 ¡Abre tu editor! Practica: {titulo_seccion}"),
-            show_close_icon=True
+            content=ft.Text(f"💻 ¡Abre tu editor! Practica: {titulo_seccion}")
         )
         page.overlay.append(snackbar)
         snackbar.open = True
@@ -70,18 +68,10 @@ def main(page: ft.Page):
         value="admin123"
     )
     
-    # ElevatedButton con Row para mejor control
+    # ElevatedButton simplificado
     login_btn = ft.ElevatedButton(
-        content=ft.Row(
-            [
-                ft.Icon(ft.Icons.LOGIN),
-                ft.Text("Ingresar", weight=ft.FontWeight.BOLD)
-            ],
-            alignment=ft.MainAxisAlignment.CENTER,
-            tight=True
-        ),
+        text="Ingresar",
         on_click=verificar_login,
-        style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=8)),
         width=160
     )
 
@@ -110,82 +100,80 @@ def main(page: ft.Page):
         lista_expansion_tiles = []
         
         for sec in curso_secciones:
-            lista_expansion_tiles.append(
-                ft.ExpansionTile(
-                    title=ft.Text(sec["titulo"], size=18, weight=ft.FontWeight.W_500),
-                    subtitle=ft.Text("Ver lecciones y ejemplos", size=13, color=ft.Colors.SURFACE_VARIANT),
-                    affinity=ft.TileAffinity.PLATFORM,
-                    controls=[
-                        ft.Container(
-                            content=ft.Column(
-                                [
-                                    ft.Text(sec["contenido"], selectable=True, size=15),
-                                    ft.FilledButton(
-                                        content=ft.Row(
-                                            [
-                                                ft.Icon(ft.Icons.CODE, size=18),
-                                                ft.Text("Ejercicio práctico")
-                                            ],
-                                            tight=True
-                                        ),
-                                        on_click=lambda e, t=sec["titulo"]: lanzar_ejercicio(t)
-                                    ), 
-                                ],
-                                spacing=10,
-                            ),
-                            padding=ft.padding.all(15),
-                        )
-                    ],
-                )
+            # Crear botón de ejercicio
+            ejercicio_btn = ft.FilledButton(
+                text="Ejercicio práctico",
+                icon=ft.Icons.CODE,
+                on_click=lambda e, t=sec["titulo"]: lanzar_ejercicio(t)
             )
-
-        # Contenedor principal de la interfaz del curso
-        contenido_curso = ft.Container(
-            content=ft.Column(
-                [
-                    ft.Row(
-                        [
-                            ft.Column([
-                                ft.Text("🐍 El Libro De Python", size=28, weight=ft.FontWeight.BOLD),
-                                ft.Text("Dominar Python con ejemplos prácticos", size=14, italic=True, color=ft.Colors.BLUE_200),
-                            ]),
-                            ft.IconButton(
-                                ft.Icons.LOGOUT, 
-                                tooltip="Cerrar Sesión", 
-                                on_click=reiniciar_login
-                            )
-                        ],
-                        alignment=ft.MainAxisAlignment.SPACE_BETWEEN
-                    ),
-                    ft.Divider(height=20),
-                    
-                    # Las lecciones se despliegan en esta columna
-                    ft.Column(controls=lista_expansion_tiles, spacing=10),
-                    
-                    ft.Divider(height=30),
-                    ft.Text("💡 Enfoque del Libro:", size=16, weight=ft.FontWeight.BOLD),
-                    ft.Text("• Principio de Pareto: Enfócate en el 20% del lenguaje que da el 80% de resultados.", size=14),
-                    ft.Text("• Aprender haciendo: Ejemplos y ejercicios prácticos desde el primer día.", size=14),
-                    ft.Container(height=10),
+            
+            # Crear tile de expansión
+            tile = ft.ExpansionTile(
+                title=ft.Text(sec["titulo"], size=18, weight=ft.FontWeight.W_500),
+                subtitle=ft.Text("Ver lecciones y ejemplos", size=13),
+                controls=[
+                    ft.Container(
+                        content=ft.Column(
+                            [
+                                ft.Text(sec["contenido"], selectable=True, size=15),
+                                ejercicio_btn
+                            ],
+                            spacing=10,
+                        ),
+                        padding=15,
+                    )
                 ],
-                spacing=10,
-                scroll=ft.ScrollMode.AUTO,
-            ),
-            padding=20,
-        )
+            )
+            lista_expansion_tiles.append(tile)
 
-        # ResponsiveRow para adaptar a diferentes tamaños de pantalla
-        curso_adaptativo = ft.ResponsiveRow(
-            controls=[
-                ft.Container(
-                    content=contenido_curso,
-                    col={"xs": 12, "md": 10, "lg": 8}
+        # Encabezado del curso
+        header = ft.Row(
+            [
+                ft.Column([
+                    ft.Text("🐍 El Libro De Python", size=28, weight=ft.FontWeight.BOLD),
+                    ft.Text("Dominar Python con ejemplos prácticos", size=14, italic=True),
+                ]),
+                ft.IconButton(
+                    icon=ft.Icons.LOGOUT,
+                    tooltip="Cerrar Sesión", 
+                    on_click=reiniciar_login
                 )
             ],
-            alignment=ft.MainAxisAlignment.CENTER 
+            alignment=ft.MainAxisAlignment.SPACE_BETWEEN
         )
-        
-        page.add(curso_adaptativo)
+
+        # Secciones del curso
+        secciones = ft.Column(
+            controls=lista_expansion_tiles,
+            spacing=10,
+            scroll=ft.ScrollMode.AUTO
+        )
+
+        # Información del enfoque
+        footer = ft.Column(
+            [
+                ft.Divider(height=30),
+                ft.Text("💡 Enfoque del Libro:", size=16, weight=ft.FontWeight.BOLD),
+                ft.Text("• Principio de Pareto: Enfócate en el 20% del lenguaje que da el 80% de resultados.", size=14),
+                ft.Text("• Aprender haciendo: Ejemplos y ejercicios prácticos desde el primer día.", size=14),
+            ],
+            spacing=10
+        )
+
+        # Contenido principal
+        main_content = ft.Column(
+            [
+                header,
+                ft.Divider(height=20),
+                secciones,
+                footer,
+            ],
+            spacing=10,
+            scroll=ft.ScrollMode.AUTO
+        )
+
+        # Contenedor envolvente
+        page.add(main_content)
         page.update()
     
     # Carga inicial
